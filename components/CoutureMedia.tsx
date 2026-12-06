@@ -2,33 +2,29 @@
 
 import React, { useState } from 'react';
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
 
 interface CoutureMediaProps {
   src: string;
   alt: string;
-  subtitle?: string;
+  aspectClass?: string;
   className?: string;
-  imageClassName?: string;
   priority?: boolean;
+  caption?: string;
 }
 
 export function CoutureMedia({
   src,
   alt,
-  subtitle,
-  className,
-  imageClassName,
+  aspectClass = 'aspect-[3/4]',
+  className = '',
   priority = false,
+  caption,
 }: CoutureMediaProps) {
   const [hasError, setHasError] = useState(false);
 
   return (
     <div
-      className={cn(
-        'relative overflow-hidden bg-gradient-to-br from-[#F6F1E7] via-[#EFE7D8] to-[#E6D9C2]',
-        className
-      )}
+      className={`relative overflow-hidden bg-gradient-to-br from-[#F7EAE4] via-[#FBF6F4] to-[#EFE0D8] ${aspectClass} ${className}`}
     >
       {!hasError ? (
         <Image
@@ -39,29 +35,26 @@ export function CoutureMedia({
           sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
           referrerPolicy="no-referrer"
           onError={() => setHasError(true)}
-          className={cn(
-            'object-cover transition-transform duration-500 ease-out',
-            imageClassName
-          )}
+          className="object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
         />
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center p-6 text-center">
-          <svg
-            width="64"
-            height="64"
-            viewBox="0 0 64 64"
-            fill="none"
-            xmlns="http://www.w3.org/2000/svg"
-            className="mb-3 opacity-80"
-            aria-hidden="true"
-          >
-            <circle cx="32" cy="32" r="28" stroke="#C5A059" strokeWidth="1.2" />
-            <path d="M32 10L34 13L32 15L30 13L32 10Z" fill="#C5A059" />
-            <path d="M21 43V22L31.5 38V22" stroke="#C5A059" strokeWidth="1.8" />
-            <path d="M32.5 43V26L43 43V22" stroke="#141414" strokeWidth="1.6" />
+          <svg viewBox="0 0 64 64" className="mb-3 h-12 w-12" fill="none" aria-hidden="true">
+            <rect
+              x="6"
+              y="6"
+              width="52"
+              height="52"
+              rx="16"
+              stroke="#C89572"
+              strokeWidth="1.4"
+              strokeDasharray="3 3"
+            />
+            <path d="M32 16L43 32L32 48L21 32L32 16Z" stroke="#C89572" strokeWidth="1.5" />
+            <circle cx="32" cy="32" r="2.5" fill="#C89572" />
           </svg>
-          <p className="text-sm font-bold text-[#141414]">{alt}</p>
-          {subtitle ? <p className="mt-1 text-xs text-[#71717A]">{subtitle}</p> : null}
+          <span className="text-xs font-medium text-[#7C6F72]">{caption || alt}</span>
+          <span className="mt-1 text-[11px] text-[#B07B58]">مزون نفیسه نیک</span>
         </div>
       )}
     </div>

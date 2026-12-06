@@ -1,197 +1,189 @@
 'use client';
 
 import React, { useState } from 'react';
-import { SALES_ANALYTICS_SERIES } from '@/src/data/seed';
-import { useMaison } from '@/src/context/MaisonContext';
-import { formatAed, formatToman, toPersianDigits } from '@/src/types/maison';
+import { FINANCIAL_MONTHLY_SERIES } from '@/src/data/seed';
+import { toPersianDigits } from '@/src/types/maison';
 
 export function AtelierSalesChart() {
-  const { currency, settings } = useMaison();
-  const [metric, setMetric] = useState<'revenue' | 'orders'>('revenue');
-  const [hoveredIdx, setHoveredIdx] = useState<number | null>(SALES_ANALYTICS_SERIES.length - 1);
+  const [mode, setMode] = useState<'financial' | 'orders'>('financial');
 
-  const values = SALES_ANALYTICS_SERIES.map((d) =>
-    metric === 'revenue'
-      ? currency === 'TOMAN'
-        ? Math.round((d.revenueAed * settings.aedToTomanRate) / 1_000_000)
-        : d.revenueAed
-      : d.ordersCount
+  const width = 620;
+  const height = 220;
+  const padX = 36;
+  const padY = 26;
+  const usableW = width - padX * 2;
+  const usableH = height - padY * 2;
+
+  const maxVal =
+    mode === 'financial'
+      ? Math.max(...FINANCIAL_MONTHLY_SERIES.map((d) => d.incomeToman / 1_000_000)) * 1.15
+      : Math.max(...FINANCIAL_MONTHLY_SERIES.map((d) => d.ordersCount)) * 1.25;
+
+  const getPoint = (index: number, value: number) => {
+    const x =
+      padX + (index / Math.max(1, FINANCIAL_MONTHLY_SERIES.length - 1)) * usableW;
+    const y = height - padY - (value / maxVal) * usableH;
+    return { x, y };
+  };
+
+  const incomePoints = FINANCIAL_MONTHLY_SERIES.map((d, i) =>
+    getPoint(i, mode === 'financial' ? d.incomeToman / 1_000_000 : d.ordersCount)
+  );
+  const expensePoints = FINANCIAL_MONTHLY_SERIES.map((d, i) =>
+    getPoint(i, d.expenseToman / 1_000_000)
   );
 
-  const maxVal = Math.max(...values, 1);
-  const yCeiling = Math.ceil(maxVal * 1.15);
+  const toLinePath = (pts: { x: number; y: number }[]) =>
+    pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
 
-  const width = 640;
-  const height = 240;
-  const padTop = 20;
-  const padBottom = 34;
-  const padX = 36;
-  const plotW = width - padX * 2;
-  const plotH = height - padTop - padBottom;
+  const incomePath = toLinePath(incomePoints);
+  const incomeArea = `${incomePath} L ${incomePoints[incomePoints.length - 1].x.toFixed(1)} ${(
+    height - padY
+  ).toFixed(1)} L ${incomePoints[0].x.toFixed(1)} ${(height - padY).toFixed(1)} Z`;
 
-  const points = SALES_ANALYTICS_SERIES.map((d, idx) => {
-    const x = padX + (idx / (SALES_ANALYTICS_SERIES.length - 1)) * plotW;
-    const y = padTop + plotH - (values[idx] / yCeiling) * plotH;
-    return { ...d, val: values[idx], x, y };
-  });
-
-  const linePath = points
-    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-    .join(' ');
-
-  const areaPath = `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} L ${points[0].x.toFixed(1)} ${(padTop + plotH).toFixed(1)} Z`;
-
-  const activePoint = hoveredIdx !== null ? points[hoveredIdx] : points[points.length - 1];
+  const expensePath = toLinePath(expensePoints);
 
   return (
-    <div className="flex h-full flex-col justify-between rounded-2xl border border-[#EAE4DA] bg-white p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="card-pearl rounded-2xl p-6">
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-base font-bold text-[#141414]">تحلیل فروش و سفارش‌های دوخت</h2>
-          <p className="mt-1 text-xs text-[#71717A]">
-            روند عملکرد ۶ ماه اخیر مزون دبی و فروشگاه آنلاین
+          <h3 className="text-base font-bold text-[#251F21]">روند درآمد، هزینه و سفارش‌های ۶ ماهه</h3>
+          <p className="mt-1 text-xs text-[#7C6F72]">
+            مقایسه عملکرد مالی مزون بر حسب میلیون تومان و حجم سفارش‌های ثبت‌شده
           </p>
         </div>
 
-        <div className="inline-flex items-center rounded-xl border border-[#EAE4DA] bg-[#FAF8F5] p-0.5 text-xs">
+        <div className="inline-flex rounded-xl border border-[#EFE3DD] bg-[#FBF6F4] p-1 text-xs">
           <button
             type="button"
-            onClick={() => setMetric('revenue')}
-            className={`rounded-lg px-3 py-1.5 font-medium transition-colors whitespace-nowrap ${
-              metric === 'revenue'
-                ? 'bg-[#141414] text-[#FAF8F5]'
-                : 'text-[#52525B] hover:text-[#141414]'
+            onClick={() => setMode('financial')}
+            className={`rounded-lg px-3 py-1.5 font-medium transition ${
+              mode === 'financial'
+                ? 'bg-[#231D1F] text-[#FFFDFC]'
+                : 'text-[#7C6F72] hover:text-[#251F21]'
             }`}
           >
-            درآمد ({currency === 'TOMAN' ? 'میلیون تومان' : 'درهم'})
+            درآمد و هزینه (میلیون تومان)
           </button>
           <button
             type="button"
-            onClick={() => setMetric('orders')}
-            className={`rounded-lg px-3 py-1.5 font-medium transition-colors whitespace-nowrap ${
-              metric === 'orders'
-                ? 'bg-[#141414] text-[#FAF8F5]'
-                : 'text-[#52525B] hover:text-[#141414]'
+            onClick={() => setMode('orders')}
+            className={`rounded-lg px-3 py-1.5 font-medium transition ${
+              mode === 'orders'
+                ? 'bg-[#231D1F] text-[#FFFDFC]'
+                : 'text-[#7C6F72] hover:text-[#251F21]'
             }`}
           >
-            تعداد سفارش
+            تعداد سفارش‌ها
           </button>
         </div>
       </div>
 
-      {/* Selected Point Summary Bar */}
-      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-[#FAF8F5] px-4 py-2.5 text-xs">
-        <span className="font-bold text-[#141414]">ماه {activePoint.month} ۱۴۰۴</span>
-        <div className="flex items-center gap-4 tabular-nums">
-          <span className="text-[#52525B]">
-            تعداد سفارش:{' '}
-            <strong className="text-[#141414]">{toPersianDigits(activePoint.ordersCount)}</strong>
+      <div className="mb-3 flex items-center gap-5 text-xs text-[#7C6F72]">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#C89572]" />
+          {mode === 'financial' ? 'درآمد فروش (میلیون تومان)' : 'تعداد سفارش ماهانه'}
+        </span>
+        {mode === 'financial' && (
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2.5 w-2.5 rounded-full bg-[#7C6F72]" />
+            هزینه‌ها و خرید پارچه (میلیون تومان)
           </span>
-          <span className="text-[#52525B]">
-            فروش کل:{' '}
-            <strong className="text-[#A8843E]">
-              {currency === 'TOMAN'
-                ? formatToman(activePoint.revenueAed * settings.aedToTomanRate)
-                : formatAed(activePoint.revenueAed)}
-            </strong>
-          </span>
-        </div>
+        )}
       </div>
 
-      {/* Interactive SVG Area Chart */}
-      <div className="mt-4 w-full overflow-x-auto">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="h-[235px] w-full min-w-[440px]"
-          role="img"
-          aria-label="نمودار تحلیل فروش ۶ ماه اخیر مزون نفیسه نیک"
-        >
+      <div className="w-full overflow-x-auto">
+        <svg viewBox={`0 0 ${width} ${height}`} className="h-56 w-full min-w-[440px]">
           <defs>
-            <linearGradient id="champagneArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#C5A059" stopOpacity="0.32" />
-              <stop offset="100%" stopColor="#C5A059" stopOpacity="0.02" />
+            <linearGradient id="roseGoldArea" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#C89572" stopOpacity="0.28" />
+              <stop offset="100%" stopColor="#C89572" stopOpacity="0.02" />
             </linearGradient>
           </defs>
 
-          {/* Horizontal Gridlines */}
-          {[0, 0.25, 0.5, 0.75, 1].map((step) => {
-            const y = padTop + plotH - step * plotH;
-            const gridVal = Math.round(step * yCeiling);
+          {[0, 0.25, 0.5, 0.75, 1].map((ratio) => {
+            const y = padY + ratio * usableH;
             return (
-              <g key={step}>
-                <line
-                  x1={padX}
-                  y1={y}
-                  x2={width - padX}
-                  y2={y}
-                  stroke="#EAE4DA"
-                  strokeWidth="1"
-                  strokeDasharray={step === 0 ? undefined : '4 4'}
-                />
-                <text
-                  x={width - padX + 8}
-                  y={y + 4}
-                  fontSize="10"
-                  fill="#71717A"
-                  textAnchor="start"
-                >
-                  {toPersianDigits(gridVal)}
-                </text>
-              </g>
+              <line
+                key={ratio}
+                x1={padX}
+                y1={y}
+                x2={width - padX}
+                y2={y}
+                stroke="#EFE3DD"
+                strokeDasharray="4 4"
+              />
             );
           })}
 
-          {/* Area Fill & Stroke */}
-          <path d={areaPath} fill="url(#champagneArea)" />
+          <path d={incomeArea} fill="url(#roseGoldArea)" />
           <path
-            d={linePath}
+            d={incomePath}
             fill="none"
-            stroke="#C5A059"
-            strokeWidth="2.75"
+            stroke="#C89572"
+            strokeWidth="2.8"
             strokeLinecap="round"
             strokeLinejoin="round"
           />
 
-          {/* Interactive Nodes */}
-          {points.map((point, idx) => {
-            const active = hoveredIdx === idx;
+          {mode === 'financial' && (
+            <path
+              d={expensePath}
+              fill="none"
+              stroke="#7C6F72"
+              strokeWidth="2"
+              strokeDasharray="5 4"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          )}
+
+          {incomePoints.map((pt, idx) => {
+            const item = FINANCIAL_MONTHLY_SERIES[idx];
+            const valLabel =
+              mode === 'financial'
+                ? toPersianDigits(Math.round(item.incomeToman / 1_000_000))
+                : toPersianDigits(item.ordersCount);
             return (
-              <g
-                key={point.month}
-                className="cursor-pointer"
-                onMouseEnter={() => setHoveredIdx(idx)}
-                onClick={() => setHoveredIdx(idx)}
-              >
-                <line
-                  x1={point.x}
-                  y1={padTop}
-                  x2={point.x}
-                  y2={padTop + plotH}
-                  stroke={active ? '#C5A059' : 'transparent'}
-                  strokeWidth="1"
-                  strokeDasharray="3 3"
-                />
+              <g key={item.month}>
                 <circle
-                  cx={point.x}
-                  cy={point.y}
-                  r={active ? 6.5 : 4.5}
-                  fill={active ? '#141414' : '#FFFFFF'}
-                  stroke="#C5A059"
+                  cx={pt.x}
+                  cy={pt.y}
+                  r="4.5"
+                  fill="#FFFDFC"
+                  stroke="#B07B58"
                   strokeWidth="2.5"
                 />
                 <text
-                  x={point.x}
-                  y={height - 10}
-                  fontSize="11"
-                  fontWeight={active ? '700' : '400'}
-                  fill={active ? '#141414' : '#71717A'}
+                  x={pt.x}
+                  y={pt.y - 11}
                   textAnchor="middle"
+                  className="fill-[#251F21] text-[11px] font-bold"
                 >
-                  {point.month}
+                  {valLabel}
+                </text>
+                <text
+                  x={pt.x}
+                  y={height - 6}
+                  textAnchor="middle"
+                  className="fill-[#7C6F72] text-[11px]"
+                >
+                  {item.month}
                 </text>
               </g>
             );
           })}
+
+          {mode === 'financial' &&
+            expensePoints.map((pt, idx) => (
+              <circle
+                key={`exp-${idx}`}
+                cx={pt.x}
+                cy={pt.y}
+                r="3.2"
+                fill="#7C6F72"
+              />
+            ))}
         </svg>
       </div>
     </div>

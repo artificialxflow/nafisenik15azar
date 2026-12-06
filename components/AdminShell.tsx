@@ -3,278 +3,345 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { AnimatePresence, motion } from 'motion/react';
 import {
-  ArrowUpLeft,
-  Calendar,
-  ChevronDown,
+  Bell,
+  CalendarClock,
+  ChevronLeft,
+  Factory,
+  Home,
   LayoutDashboard,
   Menu,
-  Ruler,
-  Scissors,
+  Package,
   Search,
   Settings,
   ShoppingBag,
   Sparkles,
+  Store,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
-import { BrandLogo } from '@/components/BrandLogo';
 import { useMaison } from '@/src/context/MaisonContext';
-import { cn } from '@/lib/utils';
+import { toPersianDigits } from '@/src/types/maison';
+import { BrandLogo } from './BrandLogo';
 
-const ADMIN_NAV = [
-  { href: '/dashboard', label: 'داشبورد', icon: LayoutDashboard },
-  { href: '/orders', label: 'سفارش‌های دوخت', icon: Scissors },
-  { href: '/customers', label: 'مشتریان VIP و سایزها', icon: Users },
-  { href: '/settings', label: 'تنظیمات و نرخ ارز', icon: Settings },
+interface NavGroup {
+  heading: string;
+  items: {
+    href: string;
+    label: string;
+    icon: React.ComponentType<{ className?: string }>;
+    badgeKey?: 'orders' | 'fittings' | 'lowStock';
+  }[];
+}
+
+const ADMIN_NAV_GROUPS: NavGroup[] = [
+  {
+    heading: 'مدیریت و فروش',
+    items: [
+      { href: '/dashboard', label: 'داشبورد مزون', icon: LayoutDashboard },
+      { href: '/orders', label: 'فروش و سفارش‌ها', icon: ShoppingBag, badgeKey: 'orders' },
+      { href: '/customers', label: 'مشتریان و سایزها', icon: Users },
+    ],
+  },
+  {
+    heading: 'تولید و کارگاه',
+    items: [
+      { href: '/production', label: 'خط تولید و کارگاه', icon: Factory },
+      { href: '/fittings', label: 'نوبت‌های پرو و مشاوره', icon: CalendarClock, badgeKey: 'fittings' },
+    ],
+  },
+  {
+    heading: 'مالی و تدارکات',
+    items: [
+      { href: '/accounting', label: 'حسابداری و مالی', icon: Wallet },
+      { href: '/purchases', label: 'خریدها و انبار پارچه', icon: Package, badgeKey: 'lowStock' },
+    ],
+  },
+  {
+    heading: 'ویترین و تنظیمات',
+    items: [
+      { href: '/storefront-admin', label: 'مدیریت ویترین و سایت', icon: Store },
+      { href: '/settings', label: 'تنظیمات مزون', icon: Settings },
+    ],
+  },
 ];
 
 const STOREFRONT_SHORTCUTS = [
-  { href: '/', label: 'صفحه اصلی ویترین', icon: Sparkles },
-  { href: '/store', label: 'فروشگاه آنلاین', icon: ShoppingBag },
-  { href: '/bespoke', label: 'فرم سایزتو بگیر', icon: Ruler },
-  { href: '/appointments', label: 'رزرو وقت پرو', icon: Calendar },
+  { href: '/', label: 'صفحه اصلی سایت' },
+  { href: '/store', label: 'فروشگاه و کالکشن‌ها' },
+  { href: '/bespoke', label: 'سایزتو بگیر' },
+  { href: '/appointments', label: 'رزرو وقت پرو' },
+  { href: '/lookbook', label: 'مجله استایل' },
 ];
 
-interface AdminShellProps {
-  children: React.ReactNode;
-  searchValue?: string;
-  onSearchChange?: (val: string) => void;
-  searchPlaceholder?: string;
-}
-
-export function AdminShell({
-  children,
-  searchValue,
-  onSearchChange,
-  searchPlaceholder = 'جستجو در سفارش‌ها، مشتریان، مدل‌ها...',
-}: AdminShellProps) {
+export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const { currency, setCurrency, settings, updateSettings } = useMaison();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [branchMenuOpen, setBranchMenuOpen] = useState(false);
-  const [localSearch, setLocalSearch] = useState('');
+  const { settings, adminSearch, setAdminSearch, orders, appointments, materials } = useMaison();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
 
-  const controlledSearch = searchValue !== undefined ? searchValue : localSearch;
-  const handleSearch = (val: string) => {
-    if (onSearchChange) {
-      onSearchChange(val);
-    } else {
-      setLocalSearch(val);
-    }
+  const activeOrdersCount = orders.filter((o) => o.stage !== 'DELIVERED').length;
+  const pendingFittingsCount = appointments.filter(
+    (a) => a.status === 'PENDING' || a.status === 'CONFIRMED'
+  ).length;
+  const lowStockCount = materials.filter((m) => m.quantity <= m.minThreshold).length;
+
+  const getBadgeCount = (key?: 'orders' | 'fittings' | 'lowStock') => {
+    if (key === 'orders') return activeOrdersCount;
+    if (key === 'fittings') return pendingFittingsCount;
+    if (key === 'lowStock') return lowStockCount;
+    return 0;
   };
 
-  const branches = ['مزون دبی · جمیرا', 'شعبه آنلاین ایران و بین‌الملل', 'کارگاه دوخت مرکزی دبی'];
-
-  const SidebarContent = (
-    <div className="flex h-full flex-col bg-[#141414] text-[#FAF8F5]">
-      <div className="flex h-16 items-center justify-between border-b border-white/10 px-5">
-        <Link href="/dashboard" prefetch className="focus-visible:outline-none">
-          <BrandLogo variant="light" />
+  const renderSidebarContent = (isMobile = false) => (
+    <div className="flex h-full flex-col bg-gradient-to-b from-[#261F22] via-[#231D1F] to-[#1D1719] text-[#F4ECE7]">
+      <div className="flex h-20 shrink-0 items-center justify-between border-b border-white/10 px-5">
+        <Link href="/dashboard" prefetch onClick={() => isMobile && setDrawerOpen(false)}>
+          <BrandLogo variant="light" subtitle="پنل مدیریت مزون" />
         </Link>
-        <button
-          type="button"
-          onClick={() => setSidebarOpen(false)}
-          className="flex h-8 w-8 items-center justify-center rounded-lg text-[#A1A1AA] hover:bg-white/10 hover:text-white lg:hidden"
-          aria-label="بستن منو"
-        >
-          <X className="h-4 w-4" />
-        </button>
+        {isMobile && (
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(false)}
+            className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 text-[#DFB699]"
+            aria-label="بستن منو"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
       </div>
 
-      <div className="flex-1 overflow-y-auto px-3.5 py-5">
-        <p className="px-3 text-[11px] font-medium text-[#71717A]">دسترسی سریع مزون</p>
-        <nav aria-label="منوی مدیریت مزون" className="mt-2.5 space-y-1">
-          {ADMIN_NAV.map((item) => {
-            const Icon = item.icon;
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                prefetch
-                onClick={() => setSidebarOpen(false)}
-                className={cn(
-                  'flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors whitespace-nowrap',
-                  active
-                    ? 'bg-[#C5A059] font-bold text-[#141414]'
-                    : 'text-[#D4D4D8] hover:bg-white/[0.06] hover:text-white'
-                )}
-              >
-                <Icon
-                  className={cn(
-                    'h-[18px] w-[18px] shrink-0',
-                    active ? 'text-[#141414]' : 'text-[#A1A1AA]'
-                  )}
-                />
-                <span>{item.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
+      <div className="maison-scroll flex-1 space-y-5 px-3.5 py-5">
+        {ADMIN_NAV_GROUPS.map((group) => (
+          <div key={group.heading}>
+            <div className="mb-2 px-3 text-[11px] font-medium text-[#A8969B]">
+              {group.heading}
+            </div>
+            <div className="space-y-1">
+              {group.items.map((item) => {
+                const active = pathname === item.href;
+                const Icon = item.icon;
+                const badgeCount = getBadgeCount(item.badgeKey);
 
-        <div className="mt-7 border-t border-white/10 pt-5">
-          <p className="px-3 text-[11px] font-medium text-[#71717A]">بخش مشتریان (ویترین)</p>
-          <nav aria-label="لینک‌های ویترین" className="mt-2.5 space-y-1">
-            {STOREFRONT_SHORTCUTS.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  prefetch
-                  onClick={() => setSidebarOpen(false)}
-                  className="flex items-center gap-3 rounded-xl px-3.5 py-2 text-xs font-medium text-[#A1A1AA] transition-colors hover:bg-white/[0.06] hover:text-[#FAF8F5] whitespace-nowrap"
-                >
-                  <Icon className="h-4 w-4 shrink-0 text-[#C5A059]/80" />
-                  <span>{item.label}</span>
-                </Link>
-              );
-            })}
-          </nav>
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    prefetch
+                    onClick={() => isMobile && setDrawerOpen(false)}
+                    className={`group relative flex items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-colors duration-200 ${
+                      active
+                        ? 'text-[#231D1F]'
+                        : 'text-[#DED2CD] hover:bg-white/[0.06] hover:text-[#FFFDFC]'
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId={isMobile ? 'admin-active-nav-mobile' : 'admin-active-nav'}
+                        transition={{ type: 'spring', stiffness: 360, damping: 32 }}
+                        className="absolute inset-0 rounded-xl bg-gradient-to-l from-[#DFB699] to-[#C89572] shadow-md shadow-black/20"
+                      />
+                    )}
+                    <span className="relative z-10 flex items-center gap-2.5 whitespace-nowrap">
+                      <Icon
+                        className={`h-4 w-4 shrink-0 ${
+                          active ? 'text-[#231D1F]' : 'text-[#DFB699] group-hover:text-[#F0CDB3]'
+                        }`}
+                      />
+                      <span>{item.label}</span>
+                    </span>
+
+                    {badgeCount > 0 && (
+                      <span
+                        className={`relative z-10 inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-bold tabular-nums ${
+                          active
+                            ? 'bg-[#231D1F]/15 text-[#231D1F]'
+                            : item.badgeKey === 'lowStock'
+                            ? 'bg-[#BE123C]/85 text-white'
+                            : 'bg-white/10 text-[#DFB699]'
+                        }`}
+                      >
+                        {toPersianDigits(badgeCount)}
+                      </span>
+                    )}
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+
+        <div className="border-t border-white/10 pt-4">
+          <div className="mb-2 px-3 text-[11px] font-medium text-[#A8969B]">
+            دسترسی سریع به ویترین
+          </div>
+          <div className="space-y-1">
+            {STOREFRONT_SHORTCUTS.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                prefetch
+                onClick={() => isMobile && setDrawerOpen(false)}
+                className="flex items-center justify-between rounded-xl px-3.5 py-2 text-xs text-[#C4B5B9] transition hover:bg-white/[0.06] hover:text-[#FFFDFC]"
+              >
+                <span>{link.label}</span>
+                <ChevronLeft className="h-3.5 w-3.5 text-[#DFB699]/70" />
+              </Link>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="border-t border-white/10 p-3.5">
+      <div className="shrink-0 border-t border-white/10 p-4">
         <Link
           href="/"
           prefetch
-          className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs font-medium text-[#C5A059] transition-colors hover:bg-white/[0.06]"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-[#DFB699]/30 bg-white/[0.04] px-4 py-2.5 text-xs font-medium text-[#F4ECE7] transition hover:border-[#DFB699]/60 hover:bg-white/[0.08]"
         >
-          <span>بازگشت به ویترین سایت</span>
-          <ArrowUpLeft className="h-4 w-4" />
+          <Home className="h-4 w-4 text-[#DFB699]" />
+          <span>مشاهده ویترین مشتریان</span>
         </Link>
       </div>
     </div>
   );
 
   return (
-    <div className="flex min-h-screen bg-[#FAF8F5] text-[#18181B]">
-      {/* Fixed Obsidian Right Sidebar (Desktop RTL) */}
-      <aside className="hidden w-[264px] shrink-0 lg:block">
-        <div className="sticky top-0 h-screen">{SidebarContent}</div>
+    <div className="flex h-screen w-full overflow-hidden bg-[#FBF6F4] text-[#251F21]">
+      {/* Persistent Desktop Velvet Sidebar */}
+      <aside className="hidden h-screen w-[272px] shrink-0 border-e border-[#342A2E] lg:block">
+        {renderSidebarContent(false)}
       </aside>
 
-      {/* Mobile Sidebar Drawer */}
-      {sidebarOpen ? (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div
-            onClick={() => setSidebarOpen(false)}
-            className="fixed inset-0 bg-[#141414]/50 backdrop-blur-[2px]"
-          />
-          <aside className="relative z-10 h-full w-[264px] shadow-2xl">{SidebarContent}</aside>
-        </div>
-      ) : null}
+      {/* Mobile Drawer */}
+      <AnimatePresence>
+        {drawerOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setDrawerOpen(false)}
+              className="fixed inset-0 z-50 bg-[#231D1F]/50 backdrop-blur-[2px] lg:hidden"
+            />
+            <motion.aside
+              initial={{ x: '100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '100%' }}
+              transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+              className="fixed inset-y-0 start-0 z-50 w-[280px] shadow-2xl lg:hidden"
+            >
+              {renderSidebarContent(true)}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
 
-      {/* Main Content Area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        {/* Nexapoint-Inspired Crisp White Top Utility Bar */}
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b border-[#EAE4DA] bg-white px-4 sm:px-7">
-          <div className="flex items-center gap-3">
+      {/* Main Content Shell with Unified Jitter-Free Scroll */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
+        <header className="z-30 flex h-20 shrink-0 items-center justify-between gap-4 border-b border-[#EFE3DD] bg-[#FFFDFC]/90 px-4 backdrop-blur-xl sm:px-6 lg:px-8">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
-              onClick={() => setSidebarOpen(true)}
-              className="flex h-10 w-10 items-center justify-center rounded-xl border border-[#EAE4DA] text-[#141414] lg:hidden"
-              aria-label="باز کردن منو"
+              onClick={() => setDrawerOpen(true)}
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EFE3DD] text-[#251F21] lg:hidden"
+              aria-label="باز کردن منوی مدیریت"
             >
               <Menu className="h-5 w-5" />
             </button>
 
-            {/* Branch Switcher matching Nexapoint workspace selector */}
+            <div className="hidden items-center gap-2 rounded-xl border border-[#EFE3DD] bg-[#FBF6F4] px-3.5 py-2 text-xs font-medium text-[#7C6F72] xl:flex whitespace-nowrap">
+              <Sparkles className="h-3.5 w-3.5 text-[#C89572]" />
+              <span>{settings.activeStudioLabel}</span>
+            </div>
+
+            <div className="relative max-w-md flex-1">
+              <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#9E8E92]" />
+              <input
+                type="text"
+                value={adminSearch}
+                onChange={(e) => setAdminSearch(e.target.value)}
+                placeholder="جستجو در سفارش‌ها، مشتریان، فاکتورها و انبار..."
+                className="h-10 w-full rounded-xl border border-[#EFE3DD] bg-[#FBF6F4] pe-3.5 ps-10 text-sm text-[#251F21] placeholder:text-[#9E8E92] outline-none transition focus:border-[#C89572] focus:bg-[#FFFDFC]"
+              />
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-3">
             <div className="relative">
               <button
                 type="button"
-                onClick={() => setBranchMenuOpen((prev) => !prev)}
-                className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#EAE4DA] bg-[#FAF8F5] px-3 text-xs font-medium text-[#141414] transition-colors hover:border-[#C5A059] whitespace-nowrap"
+                onClick={() => setNotifOpen((prev) => !prev)}
+                className="relative flex h-10 w-10 items-center justify-center rounded-xl border border-[#EFE3DD] bg-[#FFFDFC] text-[#7C6F72] transition hover:border-[#DFB699] hover:text-[#251F21]"
+                aria-label="اعلان‌های مزون"
               >
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#F5EFE2] text-[11px] font-bold text-[#A8843E]">
-                  ن
-                </span>
-                <span className="hidden sm:inline">{settings.activeBranchLabel}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-[#71717A]" />
+                <Bell className="h-4 w-4" />
+                {lowStockCount + pendingFittingsCount > 0 && (
+                  <span className="absolute end-2 top-2 h-2 w-2 rounded-full bg-[#C89572]" />
+                )}
               </button>
 
-              {branchMenuOpen ? (
-                <div className="absolute start-0 top-12 z-40 w-56 rounded-xl border border-[#EAE4DA] bg-white p-1.5 shadow-lg">
-                  {branches.map((branch) => (
-                    <button
-                      key={branch}
-                      type="button"
-                      onClick={() => {
-                        updateSettings({ activeBranchLabel: branch });
-                        setBranchMenuOpen(false);
-                      }}
-                      className={cn(
-                        'flex w-full items-center justify-between rounded-lg px-3 py-2 text-xs transition-colors',
-                        settings.activeBranchLabel === branch
-                          ? 'bg-[#FAF8F5] font-bold text-[#141414]'
-                          : 'text-[#52525B] hover:bg-[#FAF8F5]'
+              <AnimatePresence>
+                {notifOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 8 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 6 }}
+                    transition={{ duration: 0.2 }}
+                    className="card-pearl absolute end-0 mt-2 w-80 rounded-2xl p-4"
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <span className="text-xs font-bold text-[#251F21]">یادآورهای روز مزون</span>
+                      <button
+                        type="button"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-xs text-[#9E8E92] hover:text-[#251F21]"
+                      >
+                        بستن
+                      </button>
+                    </div>
+                    <div className="space-y-2.5 text-xs leading-6">
+                      <div className="rounded-xl bg-[#FBF6F4] p-2.5 text-[#251F21]">
+                        <span className="font-bold text-[#B07B58] tabular-nums">
+                          {toPersianDigits(activeOrdersCount)}
+                        </span>{' '}
+                        سفارش فعال در خط تولید و کارگاه دوخت در حال اجراست.
+                      </div>
+                      <div className="rounded-xl bg-[#FBF6F4] p-2.5 text-[#251F21]">
+                        <span className="font-bold text-[#B07B58] tabular-nums">
+                          {toPersianDigits(pendingFittingsCount)}
+                        </span>{' '}
+                        نوبت پرو و مشاوره در برنامه پیش‌رو ثبت شده است.
+                      </div>
+                      {lowStockCount > 0 && (
+                        <div className="rounded-xl bg-[#FFF1F2] p-2.5 text-[#9F1239]">
+                          هشدار انبار:{' '}
+                          <span className="font-bold tabular-nums">{toPersianDigits(lowStockCount)}</span>{' '}
+                          قلم پارچه یا خرج‌کار به حداقل موجودی رسیده است.
+                        </div>
                       )}
-                    >
-                      <span>{branch}</span>
-                    </button>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
-
-          {/* Center Search Bar matching Nexapoint UI */}
-          <div className="relative hidden max-w-md flex-1 md:block">
-            <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#71717A]" />
-            <input
-              type="text"
-              value={controlledSearch}
-              onChange={(e) => handleSearch(e.target.value)}
-              placeholder={searchPlaceholder}
-              className="h-10 w-full rounded-full border border-[#EAE4DA] bg-[#FAF8F5] ps-10 pe-4 text-xs text-[#141414] outline-none transition-colors focus:border-[#C5A059] focus:bg-white"
-            />
-          </div>
-
-          {/* Left Profile & Currency Switcher */}
-          <div className="flex items-center gap-3 shrink-0">
-            <div className="inline-flex items-center rounded-xl border border-[#EAE4DA] bg-[#FAF8F5] p-0.5">
-              <button
-                type="button"
-                onClick={() => setCurrency('TOMAN')}
-                className={cn(
-                  'rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap',
-                  currency === 'TOMAN'
-                    ? 'bg-[#141414] text-[#FAF8F5]'
-                    : 'text-[#52525B] hover:text-[#141414]'
+                    </div>
+                  </motion.div>
                 )}
-              >
-                تومان
-              </button>
-              <button
-                type="button"
-                onClick={() => setCurrency('AED')}
-                className={cn(
-                  'rounded-lg px-2.5 py-1.5 text-[11px] font-medium transition-colors whitespace-nowrap',
-                  currency === 'AED'
-                    ? 'bg-[#141414] text-[#FAF8F5]'
-                    : 'text-[#52525B] hover:text-[#141414]'
-                )}
-              >
-                AED
-              </button>
+              </AnimatePresence>
             </div>
 
-            <div className="hidden h-7 w-[1px] bg-[#EAE4DA] sm:block" />
-
-            <div className="flex items-center gap-2.5">
-              <div className="hidden text-end sm:block">
-                <p className="text-xs font-bold text-[#141414]">نفیسه نیک</p>
-                <p className="text-[11px] text-[#71717A]">مدیر مزون و آتلیه</p>
+            <div className="flex items-center gap-2.5 border-s border-[#EFE3DD] ps-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[#F4E6E1] to-[#EBD3C8] text-sm font-bold text-[#231D1F] ring-1 ring-[#DFB699]/60">
+                ن
               </div>
-              <div className="flex h-9 w-9 items-center justify-center rounded-full border border-[#C5A059]/40 bg-[#F5EFE2] text-xs font-bold text-[#A8843E]">
-                NN
+              <div className="hidden leading-tight sm:block">
+                <div className="text-xs font-bold text-[#251F21]">{settings.managerName}</div>
+                <div className="text-[11px] text-[#7C6F72]">{settings.managerRole}</div>
               </div>
             </div>
           </div>
         </header>
 
-        <main className="flex-1 p-5 sm:p-7">{children}</main>
+        <main className="maison-scroll flex-1">
+          <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">{children}</div>
+        </main>
       </div>
     </div>
   );

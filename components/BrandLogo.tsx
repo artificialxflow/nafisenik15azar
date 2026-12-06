@@ -1,65 +1,64 @@
+'use client';
+
 import React from 'react';
-import { cn } from '@/lib/utils';
 
 interface BrandLogoProps {
-  variant?: 'light' | 'dark' | 'compact';
-  className?: string;
+  variant?: 'dark' | 'light';
+  compact?: boolean;
+  subtitle?: string;
 }
 
-export function BrandLogo({ variant = 'dark', className }: BrandLogoProps) {
-  const isLightOnDark = variant === 'light';
-  const isCompact = variant === 'compact';
+export function BrandLogo({ variant = 'dark', compact = false, subtitle = 'مزون و خانه مد' }: BrandLogoProps) {
+  const isLight = variant === 'light';
 
   return (
-    <div className={cn('inline-flex items-center gap-3 select-none whitespace-nowrap shrink-0', className)}>
-      <svg
-        width={isCompact ? 34 : 40}
-        height={isCompact ? 34 : 40}
-        viewBox="0 0 52 52"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        className="shrink-0"
+    <div className="inline-flex items-center gap-3 select-none">
+      <div
+        className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border transition-all duration-300 ${
+          isLight
+            ? 'border-[#DFB699]/40 bg-gradient-to-br from-[#34292D] to-[#231D1F] shadow-sm shadow-black/25'
+            : 'border-[#DFB699]/60 bg-gradient-to-br from-[#2B2225] to-[#1E181A] shadow-sm shadow-[#B07B58]/15'
+        }`}
       >
-        <circle cx="26" cy="26" r="24" stroke="#C5A059" strokeWidth="1.35" />
-        <circle cx="26" cy="26" r="20.5" stroke="#C5A059" strokeOpacity="0.32" strokeWidth="0.75" />
-        <path d="M26 4.4L27.5 6.6L26 8L24.5 6.6L26 4.4Z" fill="#C5A059" />
-        <path
-          d="M16.5 34.5V17.5L25.5 31.2V17.5"
-          stroke="#C5A059"
-          strokeWidth="1.75"
-          strokeLinecap="square"
-          strokeLinejoin="miter"
-        />
-        <path
-          d="M26.5 34.5V20.8L35.5 34.5V17.5"
-          stroke={isLightOnDark ? '#FAF8F5' : '#141414'}
-          strokeWidth="1.65"
-          strokeLinecap="square"
-          strokeLinejoin="miter"
-        />
-      </svg>
+        <svg viewBox="0 0 40 40" className="h-7 w-7" fill="none" aria-hidden="true">
+          <path
+            d="M20 7.5L29 20L20 32.5L11 20L20 7.5Z"
+            stroke="#DFB699"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M20 13L24.8 20L20 27L15.2 20L20 13Z"
+            fill="#C89572"
+            fillOpacity="0.28"
+            stroke="#DFB699"
+            strokeWidth="1.1"
+          />
+          <circle cx="20" cy="20" r="2" fill="#EBD0BB" />
+          <path
+            d="M14.5 10.5L20 6.5L25.5 10.5"
+            stroke="#EBD0BB"
+            strokeWidth="1.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
 
-      {isCompact ? (
-        <span className="text-base font-bold text-[#141414] whitespace-nowrap">نفیسه نیک</span>
-      ) : (
+      {!compact && (
         <div className="flex flex-col leading-tight">
           <span
-            className={cn(
-              'text-base font-bold whitespace-nowrap',
-              isLightOnDark ? 'text-[#FAF8F5]' : 'text-[#141414]'
-            )}
+            className={`text-[15px] font-bold whitespace-nowrap ${
+              isLight ? 'text-[#FDF7F4]' : 'text-[#251F21]'
+            }`}
           >
             نفیسه نیک
           </span>
           <span
-            dir="ltr"
-            className={cn(
-              'text-[10px] font-medium tracking-[0.18em] whitespace-nowrap',
-              isLightOnDark ? 'text-[#C5A059]' : 'text-[#A8843E]'
-            )}
+            className={`text-[11px] font-medium whitespace-nowrap ${
+              isLight ? 'text-[#DFB699]' : 'text-[#9E7358]'
+            }`}
           >
-            NAFISE NIK • DUBAI
+            {subtitle}
           </span>
         </div>
       )}

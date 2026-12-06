@@ -1,45 +1,25 @@
 'use client';
 
 import React from 'react';
-import { useMaison } from '@/src/context/MaisonContext';
-import { formatAed, formatToman } from '@/src/types/maison';
-import { cn } from '@/lib/utils';
+import { formatToman } from '@/src/types/maison';
 
 interface PriceDisplayProps {
-  priceAed: number;
+  priceToman: number;
   size?: 'sm' | 'md' | 'lg';
   className?: string;
-  align?: 'start' | 'end';
 }
 
-export function PriceDisplay({
-  priceAed,
-  size = 'md',
-  className,
-  align = 'start',
-}: PriceDisplayProps) {
-  const { currency, settings } = useMaison();
-  const priceToman = Math.round(priceAed * settings.aedToTomanRate);
-
-  const primaryText = currency === 'TOMAN' ? formatToman(priceToman) : formatAed(priceAed);
-  const secondaryText = currency === 'TOMAN' ? formatAed(priceAed) : formatToman(priceToman);
-
-  const primarySizeClass =
-    size === 'lg' ? 'text-xl font-bold' : size === 'sm' ? 'text-sm font-bold' : 'text-base font-bold';
-  const secondarySizeClass = size === 'lg' ? 'text-xs' : 'text-[11px]';
+export function PriceDisplay({ priceToman, size = 'md', className = '' }: PriceDisplayProps) {
+  const sizeClass =
+    size === 'lg'
+      ? 'text-lg font-bold text-[#251F21]'
+      : size === 'sm'
+      ? 'text-xs font-bold text-[#251F21]'
+      : 'text-sm font-bold text-[#251F21]';
 
   return (
-    <div
-      className={cn(
-        'flex flex-col tabular-nums',
-        align === 'end' ? 'items-end' : 'items-start',
-        className
-      )}
-    >
-      <span className={cn(primarySizeClass, 'text-[#141414] whitespace-nowrap')}>{primaryText}</span>
-      <span className={cn(secondarySizeClass, 'text-[#71717A] whitespace-nowrap mt-0.5')}>
-        معادل {secondaryText}
-      </span>
-    </div>
+    <span className={`tabular-nums whitespace-nowrap ${sizeClass} ${className}`}>
+      {formatToman(priceToman)}
+    </span>
   );
 }

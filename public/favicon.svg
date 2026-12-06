@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="14" fill="#141414"/>
-  <circle cx="32" cy="32" r="24" stroke="#C5A059" stroke-width="1.6"/>
-  <circle cx="32" cy="32" r="20.5" stroke="#C5A059" stroke-opacity="0.35" stroke-width="0.8"/>
-  <path d="M32 9.5L33.8 12.2L32 14L30.2 12.2L32 9.5Z" fill="#C5A059"/>
-  <path d="M21 41.5V22.5L31.5 37.8V22.5" stroke="#C5A059" stroke-width="2.1" stroke-linecap="square" stroke-linejoin="miter"/>
-  <path d="M32.5 41.5V26.2L43 41.5V22.5" stroke="#FAF8F5" stroke-width="1.9" stroke-linecap="square" stroke-linejoin="miter"/>
+  <defs>
+    <linearGradient id="crestGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E4BEA2"/>
+      <stop offset="55%" stop-color="#C89572"/>
+      <stop offset="100%" stop-color="#A6704E"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="56" height="56" rx="18" fill="#231D1F" stroke="url(#crestGrad)" stroke-width="2"/>
+  <path d="M32 14L46 32L32 50L18 32L32 14Z" stroke="url(#crestGrad)" stroke-width="2"/>
+  <path d="M32 22L39.5 32L32 42L24.5 32L32 22Z" fill="url(#crestGrad)" fill-opacity="0.25" stroke="url(#crestGrad)" stroke-width="1.5"/>
+  <circle cx="32" cy="32" r="3" fill="#E4BEA2"/>
+  <path d="M23 18L32 11.5L41 18" stroke="#E4BEA2" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>
