@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 64" fill="none" role="img" aria-label="Nafise Nik Maison Dubai">
+  <g transform="translate(8, 6)">
+    <circle cx="26" cy="26" r="24" stroke="#C5A059" stroke-width="1.35"/>
+    <circle cx="26" cy="26" r="20.5" stroke="#C5A059" stroke-opacity="0.32" stroke-width="0.75"/>
+    <path d="M26 4.2L27.5 6.4L26 7.8L24.5 6.4L26 4.2Z" fill="#C5A059"/>
+    <path d="M16.5 34.5V17.5L25.5 31.2V17.5" stroke="#C5A059" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"/>
+    <path d="M26.5 34.5V20.8L35.5 34.5V17.5" stroke="#141414" stroke-width="1.6" stroke-linecap="square" stroke-linejoin="miter"/>
+  </g>
+  <g transform="translate(72, 14)">
+    <text x="0" y="18" fill="#141414" font-family="Shabnam, sans-serif" font-size="18" font-weight="700">نفیسه نیک</text>
+    <text x="0" y="34" fill="#A8843E" font-family="system-ui, sans-serif" font-size="8.5" font-weight="600" letter-spacing="2.4">NAFISE NIK • DUBAI</text>
+  </g>
+</svg>

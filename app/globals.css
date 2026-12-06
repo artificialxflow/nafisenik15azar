@@ -1,0 +1,73 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@font-face {
+  font-family: 'Shabnam';
+  src: url('/fonts/Shabnam-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Shabnam';
+  src: url('/fonts/Shabnam-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Shabnam';
+  src: url('/fonts/Shabnam-Bold.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@theme inline {
+  --font-sans: 'Shabnam', system-ui, -apple-system, sans-serif;
+  --color-obsidian: #141414;
+  --color-obsidian-soft: #1E1E1E;
+  --color-champagne: #C5A059;
+  --color-champagne-deep: #A8843E;
+  --color-champagne-soft: #F5EFE2;
+  --color-alabaster: #FAF8F5;
+  --color-surface: #FFFFFF;
+  --color-hairline: #EAE4DA;
+  --color-ink: #18181B;
+  --color-muted: #71717A;
+}
+
+html {
+  font-family: 'Shabnam', system-ui, -apple-system, sans-serif;
+  background-color: #FAF8F5;
+  color: #18181B;
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: 'Shabnam', system-ui, -apple-system, sans-serif;
+  background-color: #FAF8F5;
+  color: #18181B;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  letter-spacing: 0;
+  overflow-x: hidden;
+}
+
+input,
+button,
+select,
+textarea {
+  font-family: 'Shabnam', system-ui, -apple-system, sans-serif;
+  letter-spacing: 0;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.text-balance {
+  text-wrap: balance;
+}

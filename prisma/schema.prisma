@@ -1,0 +1,189 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ProductCategory {
+  READY_TO_WEAR
+  BLAZER
+  SUIT_SET
+  EVENING_GOWN
+  BRIDAL
+}
+
+enum CustomerTier {
+  STANDARD
+  VIP
+  ROYAL
+}
+
+enum OrderType {
+  BESPOKE
+  READY_TO_WEAR
+}
+
+enum OrderStatus {
+  SUBMITTED
+  CUTTING
+  FIRST_FITTING
+  BEADING
+  READY_TO_SHIP
+  DELIVERED
+}
+
+enum AppointmentType {
+  DUBAI_IN_PERSON
+  ONLINE_VIDEO
+}
+
+enum AppointmentStatus {
+  PENDING
+  CONFIRMED
+  COMPLETED
+  CANCELLED
+}
+
+enum CurrencyCode {
+  TOMAN
+  AED
+}
+
+model Collection {
+  id          String    @id @default(cuid())
+  slug        String    @unique
+  titleFa     String
+  titleEn     String
+  season      String
+  description String
+  coverImage  String
+  featured    Boolean   @default(false)
+  products    Product[]
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Product {
+  id           String          @id @default(cuid())
+  sku          String          @unique
+  slug         String          @unique
+  titleFa      String
+  titleEn      String
+  subtitleFa   String
+  category     ProductCategory
+  collectionId String
+  collection   Collection      @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  priceAed     Int
+  sizes        String[]
+  colors       String[]
+  fabric       String
+  inStock      Boolean         @default(true)
+  isBespoke    Boolean         @default(false)
+  leadTimeDays Int             @default(5)
+  image        String
+  description  String
+  stylingNote  String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+}
+
+model Customer {
+  id           String               @id @default(cuid())
+  fullName     String
+  phone        String               @unique
+  email        String?
+  city         String
+  country      String               @default("امارات متحده عربی")
+  tier         CustomerTier         @default(STANDARD)
+  stylistNote  String?
+  measurements BodyMeasurement[]
+  orders       BespokeOrder[]
+  appointments FittingAppointment[]
+  createdAt    DateTime             @default(now())
+  updatedAt    DateTime             @updatedAt
+}
+
+model BodyMeasurement {
+  id          String         @id @default(cuid())
+  customerId  String
+  customer    Customer       @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  label       String         @default("اندازه اصلی")
+  bustCm      Float
+  waistCm     Float
+  hipCm       Float
+  shoulderCm  Float
+  sleeveCm    Float
+  lengthCm    Float
+  heightCm    Float
+  fitNote     String?
+  recordedAt  DateTime       @default(now())
+  orders      BespokeOrder[]
+}
+
+model BespokeOrder {
+  id              String           @id @default(cuid())
+  orderCode       String           @unique
+  customerId      String
+  customer        Customer         @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  measurementId   String?
+  measurement     BodyMeasurement? @relation(fields: [measurementId], references: [id], onDelete: SetNull)
+  orderType       OrderType        @default(BESPOKE)
+  garmentTitle    String
+  collectionName  String
+  fabricChoice    String
+  colorChoice     String
+  sizeLabel       String
+  totalAed        Int
+  totalToman      Int
+  status          OrderStatus      @default(SUBMITTED)
+  dueDateFa       String
+  atelierNote     String?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+}
+
+model FittingAppointment {
+  id            String            @id @default(cuid())
+  bookingCode   String            @unique
+  customerId    String
+  customer      Customer          @relation(fields: [customerId], references: [id], onDelete: Cascade)
+  type          AppointmentType   @default(DUBAI_IN_PERSON)
+  dateFa        String
+  timeSlot      String
+  branchLabel   String
+  purpose       String
+  stylistName   String            @default("نفیسه نیک")
+  status        AppointmentStatus @default(CONFIRMED)
+  notes         String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+}
+
+model MediaLook {
+  id            String   @id @default(cuid())
+  slug          String   @unique
+  titleFa       String
+  subtitleFa    String
+  categoryLabel String
+  durationLabel String
+  stylistTip    String
+  coverImage    String
+  productIds    String[]
+  publishedFa   String
+  createdAt     DateTime @default(now())
+}
+
+model StoreSettings {
+  id                String       @id @default("default")
+  aedToTomanRate    Int          @default(18500)
+  defaultCurrency   CurrencyCode @default(TOMAN)
+  dubaiAddressFa    String
+  dubaiPhone        String
+  workingHoursFa    String
+  activeBranchLabel String       @default("مزون دبی · جمیرا")
+  updatedAt         DateTime     @updatedAt
+}

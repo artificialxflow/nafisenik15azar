@@ -1,0 +1,6 @@
+{
+  "name": "Nafise Nik Maison",
+  "description": "پلتفرم جامع مزون و برند مد نفیسه نیک (دبی) — فروشگاه کالکشن‌های آماده، سفارش دوخت شخصی، رزرو پرو VIP و پنل مدیریت کارگاه دوخت",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
